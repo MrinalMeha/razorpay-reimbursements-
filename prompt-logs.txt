@@ -185,4 +185,13 @@ Create approach/ folder with:
 Ensure .env.example is committed with DATABASE_URL template for Supabase
 and fallback local DB variables. Confirm all git commits are incremental and
 descriptive. Run node --check on all source files to verify syntax.
+
+--------------------------------------------------------------------------------
+PROMPT 9  |  Align Response Shapes and Service Test Suite Fixes
+--------------------------------------------------------------------------------
+Update employee and reimbursement routes to wrap list outputs under the required 
+nested "users" and "reimbursements" JSON response keys as specified by the 
+tester requirements. Clean up and refactor the test suite at 
+approach/test-suite.js to verify the services layer directly since controllers 
+were restructured, and fix the assertion regex for manager assignment check.
 ================================================================================

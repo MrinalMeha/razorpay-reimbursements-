@@ -43,7 +43,7 @@ router.patch('/', authenticate, requireRole('RM', 'APE', 'CFO'), async (req, res
 router.get('/', authenticate, async (req, res, next) => {
   try {
     const reimbursements = await reimbursementService.listReimbursements(req.user);
-    res.status(200).json({ status: 'success', data: reimbursements });
+    res.status(200).json({ status: 'success', data: { reimbursements } });
   } catch (err) {
     next(err);
   }
@@ -56,7 +56,7 @@ router.get('/:userId', authenticate, requireRole('RM', 'CFO'), async (req, res, 
     const reimbursements = await reimbursementService.getSubordinateReimbursements(
       req.user, targetUserId
     );
-    res.status(200).json({ status: 'success', data: reimbursements });
+    res.status(200).json({ status: 'success', data: { reimbursements } });
   } catch (err) {
     next(err);
   }

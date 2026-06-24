@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const db = require('../src/config/db');
+const db = require('../src/db/index');
 
 // Setup mock query harness
 let queriesCalled = [];
@@ -24,9 +24,9 @@ function resetMock() {
 }
 
 // ----------------------------------------------------
-// ONBOARDING CONTROLLER TESTS
+// AUTH SERVICE TESTS
 // ----------------------------------------------------
-const onboarding = require('../src/controllers/onboardingController');
+const authService = require('../src/services/auth.service');
 
 test('Registration - success with valid org.com domain', async () => {
   resetMock();
@@ -38,47 +38,29 @@ test('Registration - success with valid org.com domain', async () => {
     rows: [{ id: 1, name: 'Alice', email: 'alice@org.com', role: 'EMP' }]
   });
 
-  const req = {
-    body: { name: 'Alice', email: 'alice@org.com', password: 'password123' }
-  };
-  let resStatus = 0;
-  let resJson = null;
-  const res = {
-    status(code) { resStatus = code; return this; },
-    json(data) { resJson = data; return this; }
-  };
+  const user = await authService.registerUser('Alice', 'alice@org.com', 'password123');
 
-  await onboarding.register(req, res, () => {});
-
-  assert.strictEqual(resStatus, 201);
-  assert.strictEqual(resJson.status, 'success');
-  assert.strictEqual(resJson.data.user.email, 'alice@org.com');
-  assert.strictEqual(resJson.data.user.role, 'EMP');
+  assert.strictEqual(user.email, 'alice@org.com');
+  assert.strictEqual(user.role, 'EMP');
+  assert.strictEqual(queriesCalled[0].text.trim(), 'SELECT id FROM users WHERE email = $1');
 });
 
 test('Registration - reject non org.com domains', async () => {
   resetMock();
-  const req = {
-    body: { name: 'Alice', email: 'alice@gmail.com', password: 'password123' }
-  };
-  let resStatus = 0;
-  let resJson = null;
-  const res = {
-    status(code) { resStatus = code; return this; },
-    json(data) { resJson = data; return this; }
-  };
-
-  await onboarding.register(req, res, () => {});
-
-  assert.strictEqual(resStatus, 400);
-  assert.strictEqual(resJson.status, 'error');
-  assert.match(resJson.message, /org.com/);
+  
+  try {
+    await authService.registerUser('Alice', 'alice@gmail.com', 'password123');
+    assert.fail('Should have failed validation');
+  } catch (err) {
+    assert.strictEqual(err.statusCode, 400);
+    assert.match(err.message, /org.com/);
+  }
 });
 
 // ----------------------------------------------------
-// EMPLOYEE CONTROLLER TESTS
+// EMPLOYEE SERVICE TESTS
 // ----------------------------------------------------
-const employee = require('../src/controllers/employeeController');
+const employeeService = require('../src/services/employee.service');
 
 test('Assign Role - update role and clean assignments', async () => {
   resetMock();
@@ -92,40 +74,23 @@ test('Assign Role - update role and clean assignments', async () => {
   // Delete manager assignments if no longer RM
   queryResponses.push({ rowCount: 0 });
 
-  const req = {
-    body: { userId: 1, role: 'RM' }
-  };
-  let resStatus = 0;
-  let resJson = null;
-  const res = {
-    status(code) { resStatus = code; return this; },
-    json(data) { resJson = data; return this; }
-  };
+  const result = await employeeService.assignRole(1, 'RM');
 
-  await employee.assignRole(req, res, () => {});
-
-  assert.strictEqual(resStatus, 200);
-  assert.strictEqual(resJson.status, 'success');
+  assert.strictEqual(result.userId, 1);
+  assert.strictEqual(result.role, 'RM');
   assert.strictEqual(queriesCalled[1].text.trim().startsWith('UPDATE users SET role'), true);
 });
 
 test('Assign Manager - employee self-assignment guard', async () => {
   resetMock();
-  const req = {
-    body: { userId: 5, managerId: 5 }
-  };
-  let resStatus = 0;
-  let resJson = null;
-  const res = {
-    status(code) { resStatus = code; return this; },
-    json(data) { resJson = data; return this; }
-  };
 
-  await employee.assignManager(req, res, () => {});
-
-  assert.strictEqual(resStatus, 400);
-  assert.strictEqual(resJson.status, 'error');
-  assert.match(resJson.message, /themselves/);
+  try {
+    await employeeService.assignManager(5, 5);
+    assert.fail('Should have failed self-assignment');
+  } catch (err) {
+    assert.strictEqual(err.statusCode, 400);
+    assert.match(err.message, /themselves/);
+  }
 });
 
 test('Assign Manager - verify role constraints', async () => {
@@ -133,69 +98,44 @@ test('Assign Manager - verify role constraints', async () => {
   // Employee check: is RM instead of EMP
   queryResponses.push({ rows: [{ role: 'RM' }] });
 
-  const req = {
-    body: { userId: 2, managerId: 3 }
-  };
-  let resStatus = 0;
-  let resJson = null;
-  const res = {
-    status(code) { resStatus = code; return this; },
-    json(data) { resJson = data; return this; }
-  };
-
-  await employee.assignManager(req, res, () => {});
-
-  assert.strictEqual(resStatus, 400);
-  assert.strictEqual(resJson.status, 'error');
-  assert.match(resJson.message, /must have the role EMP/);
+  try {
+    await employeeService.assignManager(2, 3);
+    assert.fail('Should have failed role check');
+  } catch (err) {
+    assert.strictEqual(err.statusCode, 400);
+    assert.match(err.message, /have the role EMP/);
+  }
 });
 
 // ----------------------------------------------------
-// REIMBURSEMENT CONTROLLER TESTS
+// REIMBURSEMENT SERVICE TESTS
 // ----------------------------------------------------
-const reimbursement = require('../src/controllers/reimbursementController');
+const reimbursementService = require('../src/services/reimbursement.service');
 
 test('Create Reimbursement - unassigned EMP guard', async () => {
   resetMock();
   // Mock assignment check: reports to nobody
   queryResponses.push({ rows: [] });
 
-  const req = {
-    user: { id: 10, role: 'EMP' },
-    body: { title: 'Travel', amount: 500 }
-  };
-  let resStatus = 0;
-  let resJson = null;
-  const res = {
-    status(code) { resStatus = code; return this; },
-    json(data) { resJson = data; return this; }
-  };
-
-  await reimbursement.createReimbursement(req, res, () => {});
-
-  assert.strictEqual(resStatus, 400);
-  assert.strictEqual(resJson.status, 'error');
-  assert.match(resJson.message, /Reporting Manager/);
+  try {
+    await reimbursementService.createReimbursement(10, 'Travel', 'description', 500);
+    assert.fail('Should have failed manager assignment guard');
+  } catch (err) {
+    assert.strictEqual(err.statusCode, 400);
+    assert.match(err.message, /Reporting Manager/);
+  }
 });
 
 test('Create Reimbursement - invalid amount', async () => {
   resetMock();
-  const req = {
-    user: { id: 10, role: 'EMP' },
-    body: { title: 'Travel', amount: -50 }
-  };
-  let resStatus = 0;
-  let resJson = null;
-  const res = {
-    status(code) { resStatus = code; return this; },
-    json(data) { resJson = data; return this; }
-  };
 
-  await reimbursement.createReimbursement(req, res, () => {});
-
-  assert.strictEqual(resStatus, 400);
-  assert.strictEqual(resJson.status, 'error');
-  assert.match(resJson.message, /positive number/);
+  try {
+    await reimbursementService.createReimbursement(10, 'Travel', 'description', -50);
+    assert.fail('Should have failed amount guard');
+  } catch (err) {
+    assert.strictEqual(err.statusCode, 400);
+    assert.match(err.message, /positive number/);
+  }
 });
 
 test('Update Status - double-approval guard on terminal state', async () => {
@@ -205,22 +145,13 @@ test('Update Status - double-approval guard on terminal state', async () => {
     rows: [{ id: 1, employee_id: 10, amount: 500, status: 'REJECTED', rm_approval: 'REJECTED' }]
   });
 
-  const req = {
-    user: { id: 2, role: 'RM' },
-    body: { id: 1, status: 'APPROVED' }
-  };
-  let resStatus = 0;
-  let resJson = null;
-  const res = {
-    status(code) { resStatus = code; return this; },
-    json(data) { resJson = data; return this; }
-  };
-
-  await reimbursement.updateReimbursementStatus(req, res, () => {});
-
-  assert.strictEqual(resStatus, 400);
-  assert.strictEqual(resJson.status, 'error');
-  assert.match(resJson.message, /already been rejected/);
+  try {
+    await reimbursementService.updateReimbursementStatus({ id: 2, role: 'RM' }, null, 1, 'APPROVED');
+    assert.fail('Should have failed terminal status guard');
+  } catch (err) {
+    assert.strictEqual(err.statusCode, 400);
+    assert.match(err.message, /already been rejected/);
+  }
 });
 
 test('Update Status - APE order verification (RM must approve first)', async () => {
@@ -230,22 +161,13 @@ test('Update Status - APE order verification (RM must approve first)', async () 
     rows: [{ id: 1, employee_id: 10, amount: 500, status: 'PENDING', rm_approval: 'PENDING', ape_approval: 'PENDING' }]
   });
 
-  const req = {
-    user: { id: 3, role: 'APE' },
-    body: { id: 1, status: 'APPROVED' }
-  };
-  let resStatus = 0;
-  let resJson = null;
-  const res = {
-    status(code) { resStatus = code; return this; },
-    json(data) { resJson = data; return this; }
-  };
-
-  await reimbursement.updateReimbursementStatus(req, res, () => {});
-
-  assert.strictEqual(resStatus, 400);
-  assert.strictEqual(resJson.status, 'error');
-  assert.match(resJson.message, /Reporting Manager first/);
+  try {
+    await reimbursementService.updateReimbursementStatus({ id: 3, role: 'APE' }, null, 1, 'APPROVED');
+    assert.fail('Should have failed order verification');
+  } catch (err) {
+    assert.strictEqual(err.statusCode, 400);
+    assert.match(err.message, /Reporting Manager first/);
+  }
 });
 
 // Restore original db.query

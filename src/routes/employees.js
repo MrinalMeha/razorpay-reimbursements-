@@ -7,8 +7,8 @@ const employeeService = require('../services/employee.service');
 // GET /rest/employees  — RM, APE, CFO (filtered inside service)
 router.get('/', authenticate, requireRole('RM', 'APE', 'CFO'), async (req, res, next) => {
   try {
-    const employees = await employeeService.listEmployees(req.user);
-    res.status(200).json({ status: 'success', data: employees });
+    const users = await employeeService.listEmployees(req.user);
+    res.status(200).json({ status: 'success', data: { users } });
   } catch (err) {
     next(err);
   }
