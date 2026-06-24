@@ -1,39 +1,188 @@
-PROMPT 1:
-npm init, install deps, folder structure, package.json scripts, .env, port 7002 kro
+================================================================================
+  PROJECT: Razorpay Reimbursement Management Tool — Backend
+  STACK:   Node.js, Express.js, PostgreSQL (pg), JWT, bcryptjs
+  AUTHOR:  Ashish
+================================================================================
 
-PROMPT 2:
-(PDF assignment shared) — implement full backend in 1 hour:
-  0:00–0:08  Project init
-  0:08–0:18  Database layer: migration SQL, pg pool, migrate.js, seed.js (CFO only)
-  0:18–0:28  Auth layer: register, login (bcrypt + cookie), logout, auth middleware
-  0:28–0:38  Roles + Employees: POST /roles/assign (CFO), GET /employees, POST/DELETE /employees/assign
-  0:38–0:52  Reimbursements: POST create, PATCH approve/reject (RM→APE→CFO), GET list, GET /:userId
-  0:52–1:00  Edge cases: 403s, 400s, domain validation, double-approval guard, unassigned EMP guard
+--------------------------------------------------------------------------------
+PROMPT 1  |  Project Scaffolding
+--------------------------------------------------------------------------------
+Initialize a new Node.js project for a backend REST API. Set the project name
+to "razorpay-reimbursements". Install production dependencies: express, dotenv,
+cors, morgan, cookie-parser, pg, bcryptjs, jsonwebtoken. Install nodemon as a
+dev dependency. Define the following npm scripts in package.json:
+  - "start": run src/server.js with node
+  - "dev": run src/server.js with nodemon
+  - "db:migrate": run src/db/migrate.js
+  - "db:seed-data": run src/db/seed.js
+Create a .gitignore that excludes node_modules and .env. Create .env with
+PORT=7002, JWT_SECRET, and PostgreSQL connection variables. The server must
+listen strictly on PORT 7002.
 
-PROMPT 3:
-add approach folder, usme assignment.txt aur prompt-logs.txt add karna
+--------------------------------------------------------------------------------
+PROMPT 2  |  Database Layer — Schema Design
+--------------------------------------------------------------------------------
+Design a PostgreSQL relational schema with three tables:
 
-PROMPT 4:
-assignment.txt root se hata do — approach folder me already hai
+  1. users
+     - id (SERIAL PK), name, email (UNIQUE), password, role (DEFAULT 'EMP'),
+       created_at
 
-PROMPT 5:
-PDF ko baar baar dekh ke proper pura project banao, over-engineering mat karna
+  2. emp_rm_assignments
+     - employee_id (UNIQUE FK → users.id), manager_id (FK → users.id),
+       PRIMARY KEY (employee_id, manager_id), created_at
+     - UNIQUE on employee_id enforces that each EMP reports to exactly one RM
 
-PROMPT 6:
-approach folder me my_method.md banao jisme approach add kar sakta hoon, graph diagrams chahiye
+  3. reimbursements
+     - id (SERIAL PK), employee_id (FK → users.id), title, description, amount
+       (DECIMAL 10,2), status (DEFAULT 'PENDING'), rm_approval, ape_approval,
+       cfo_approval (all DEFAULT 'PENDING'), created_at
 
-PROMPT 7:
-my_method.md me properly explain karo — har ek cheez, proper flowchart diagram ke saath
+Write this schema to src/migrations/001_init.sql. Create src/db/index.js as a
+pg.Pool singleton that prefers DATABASE_URL (for cloud/Supabase) and falls back
+to individual DB_* env variables with SSL support.
 
-PROMPT 8:
-Project folder structure match karo exactly:
-  src/db/ (index.js, migrate.js, seed.js)
-  src/migrations/001_init.sql
-  src/middleware/ (auth.js, role.js)
-  src/routes/ (onboardings.js, roles.js, employees.js, reimbursements.js)
-  src/services/ (auth.service.js, employee.service.js, reimbursement.service.js)
-  .env.example committed
-  package.json scripts → src/db/migrate.js and src/db/seed.js
+--------------------------------------------------------------------------------
+PROMPT 3  |  Database Layer — Migration & Seed Scripts
+--------------------------------------------------------------------------------
+Create src/db/migrate.js: read 001_init.sql using fs.readFileSync, acquire a
+client from the pool, execute the SQL, release the client, and end the pool.
+Log success or exit(1) on failure.
 
-PROMPT 9:
-Token khatam hone wala hai — pura kaam karke do
+Create src/db/seed.js: insert the mandatory root CFO account only if it does
+not already exist. Use an upsert pattern (check by email first). Credentials:
+  email:    cfo@org.com
+  password: CFO#ORG@April2026   (hash with bcryptjs, saltRounds=10)
+  role:     CFO
+
+--------------------------------------------------------------------------------
+PROMPT 4  |  Middleware — Authentication & Role Guard
+--------------------------------------------------------------------------------
+Create src/middleware/auth.js:
+  - Extract the JWT token from req.cookies.token
+  - Verify with jsonwebtoken using JWT_SECRET from env
+  - Query the users table to fetch the freshest role (prevent stale-token bugs)
+  - Attach { id, name, email, role } to req.user
+  - Return 401 if token is missing or invalid
+
+Create src/middleware/role.js:
+  - Export a requireRole(...roles) factory function
+  - Returns express middleware that checks req.user.role against the allowed
+    roles array
+  - Returns 403 Forbidden if the role is not permitted
+
+Create src/middleware/errorHandler.js:
+  - Central express error handler (4-argument signature)
+  - Reads err.statusCode (default 500) and err.message
+  - Returns uniform JSON: { status: 'error', message: '...' }
+
+--------------------------------------------------------------------------------
+PROMPT 5  |  Service Layer — Authentication (Register / Login / Logout)
+--------------------------------------------------------------------------------
+Create src/services/auth.service.js with two exported functions:
+
+  registerUser(name, email, password):
+    - Validate email ends with @org.com — throw 400 otherwise
+    - Check for duplicate email — throw 400 if exists
+    - Hash password with bcrypt (saltRounds=10)
+    - INSERT into users with default role 'EMP'
+    - Return { id, name, email, role }
+
+  loginUser(email, password):
+    - Validate @org.com domain
+    - Fetch user by email — throw 401 if not found
+    - Compare password with bcrypt — throw 401 if mismatch
+    - Sign JWT with { userId, email, role } payload, expiresIn: '24h'
+    - Return { token, user }
+
+Create src/routes/onboardings.js wiring POST /register, POST /login,
+POST /logout. Login sets an httpOnly cookie named "token". Logout clears it.
+
+--------------------------------------------------------------------------------
+PROMPT 6  |  Service Layer — Employee & Role Assignment
+--------------------------------------------------------------------------------
+Create src/services/employee.service.js with:
+
+  assignRole(userId, role):
+    - Validate role is one of: EMP, RM, APE, CFO
+    - UPDATE users SET role
+    - If new role is not EMP → DELETE from emp_rm_assignments WHERE employee_id
+    - If new role is not RM  → DELETE from emp_rm_assignments WHERE manager_id
+
+  assignManager(employeeId, managerId):
+    - Guard: employeeId !== managerId (self-assignment)
+    - Verify employee exists and role = 'EMP' — throw 400 otherwise
+    - Verify manager exists and role = 'RM' — throw 400 otherwise
+    - UPSERT into emp_rm_assignments ON CONFLICT (employee_id) DO UPDATE
+
+  unassignManager(employeeId, managerId):
+    - DELETE from emp_rm_assignments WHERE employee_id=$1 AND manager_id=$2
+    - Throw 404 if rowCount = 0
+
+  listEmployees(currentUser):
+    - RM  → only direct subordinates (JOIN emp_rm_assignments WHERE manager_id)
+    - APE → all users WHERE role IN ('EMP','RM')
+    - CFO → all users
+
+Create src/routes/roles.js: POST /assign (CFO only) → assignRole
+Create src/routes/employees.js: GET / | POST /assign | DELETE /assign
+
+--------------------------------------------------------------------------------
+PROMPT 7  |  Service Layer — Reimbursement State Machine
+--------------------------------------------------------------------------------
+Create src/services/reimbursement.service.js implementing the full approval
+pipeline:
+
+  createReimbursement(employeeId, title, description, amount):
+    - Guard: amount must be > 0
+    - Guard: employee must have an entry in emp_rm_assignments (unassigned guard)
+    - INSERT with status='PENDING', all approvals='PENDING'
+
+  updateReimbursementStatus(reviewer, targetEmployeeId, reimbursementId, status):
+    Stage logic (sequential, no skipping):
+      RM  stage: rm_approval PENDING → set rm_approval; if REJECTED set status=REJECTED
+      APE stage: requires rm_approval=APPROVED; set ape_approval;
+                 if APPROVED also set status=APPROVED; if REJECTED set status=REJECTED
+      CFO stage: requires ape_approval=APPROVED + status=APPROVED;
+                 set cfo_approval; if REJECTED set status=REJECTED
+    Guards:
+      - Cannot act on already-REJECTED claims
+      - Cannot act on fully CFO-approved claims
+      - RM can only act on claims from their direct reports
+
+  listReimbursements(currentUser):
+    - EMP → own claims
+    - RM  → PENDING claims from direct reports (rm_approval=PENDING)
+    - APE → claims with rm_approval=APPROVED, ape_approval=PENDING
+    - CFO → claims with ape_approval=APPROVED, cfo_approval=PENDING
+
+  getSubordinateReimbursements(currentUser, targetUserId):
+    - RM  → verify target is a direct report, then return all their claims
+    - CFO → return all claims for any employee
+
+Create src/routes/reimbursements.js:
+  POST   /              (EMP only)
+  PATCH  /              (RM, APE, CFO)
+  GET    /              (all authenticated)
+  GET    /:userId       (RM, CFO)
+
+--------------------------------------------------------------------------------
+PROMPT 8  |  App Wiring, Planning Docs & Final Cleanup
+--------------------------------------------------------------------------------
+Wire everything in src/app.js:
+  - Register cors (credentials:true), morgan, cookieParser, json, urlencoded
+  - Mount routes under /rest prefix:
+      /rest/onboardings, /rest/roles, /rest/employees, /rest/reimbursements
+  - Register central errorHandler as last middleware
+
+Create approach/ folder with:
+  - assignment.txt  (copy of the brief for reference)
+  - my_method.md    (architecture diagrams, ERD, state machine flowcharts,
+                     API permissions matrix — using Mermaid)
+  - prompt-logs.txt (this file)
+  - test-suite.js   (unit tests using node:test runner, mocking db.query)
+
+Ensure .env.example is committed with DATABASE_URL template for Supabase
+and fallback local DB variables. Confirm all git commits are incremental and
+descriptive. Run node --check on all source files to verify syntax.
+================================================================================
