@@ -40,3 +40,6 @@ is project me kaam kro tum proepr pura project bnaao baar baar us pppdf ko dekh 
 
 PROMPT 6:
 tum  ek doc file my method naam se  appoach folder ke ander .md file maintian kro jisme mia appaoch proepr way me add krunga neede dchize graoh  diagram 
+
+PROMPT 7:
+yaar  my method me  proepr expane karkte huaa appoach em sab kuch samjhao eke ek chiz e proper  flwo char t  diagram
