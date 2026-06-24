@@ -28,3 +28,6 @@ file:///home/its_me_ashishy/Downloads/Razorpay%20Hiring%20Assignment%20%E2%80%94
 0:52 - 1:00  Edge cases + test
              403s, 400s, domain validation,
              double-approval guard, unassigned EMP guard
+
+PROMPT 3:
+add approach  folder  bnaao  , usme chize add karna  propt log ka assighment  txt 
