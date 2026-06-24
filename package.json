@@ -9,6 +9,9 @@
     "db:migrate": "node migrate.js",
     "db:seed-data": "node seed.js"
   },
+  "engines": {
+    "node": ">=20.10.2"
+  },
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
