@@ -1,0 +1,30 @@
+PROMPT 1:
+npm init, install deps, folder structure, package.json scripts, .env, port 7002 kro
+
+PROMPT 2:
+file:///home/its_me_ashishy/Downloads/Razorpay%20Hiring%20Assignment%20%E2%80%94%20Software%20Developer%20(Intern%20+%20Full-Time).pdf   dekho ye kam hia tum ye mera projecct ahi and ye agle 1 ghante ka pla  hai 0:00 - 0:08  Project init
+             npm init, install deps, folder structure,
+             package.json scripts, .env, port 7002
+
+0:08 - 0:18  Database layer
+             migration SQL (users, assignments, reimbursements)
+             pg pool setup, migrate.js, seed.js (CFO only)
+
+0:18 - 0:28  Auth layer
+             register, login (bcrypt + cookie), logout
+             auth middleware (cookie → req.user)
+
+0:28 - 0:38  Roles + Employees
+             POST /roles/assign (CFO only)
+             GET /employees (role-filtered views)
+             POST/DELETE /employees/assign
+
+0:38 - 0:52  Reimbursements (most complex)
+             POST create (EMP only)
+             PATCH approve/reject (RM/APE/CFO with stage logic)
+             GET list (4 different views)
+             GET /:userId (subordinate check)
+
+0:52 - 1:00  Edge cases + test
+             403s, 400s, domain validation,
+             double-approval guard, unassigned EMP guard
