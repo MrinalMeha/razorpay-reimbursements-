@@ -1,4 +1,4 @@
-const { pool } = require('./src/config/db');
+const { pool } = require('./index');
 const bcrypt = require('bcryptjs');
 
 const seed = async () => {

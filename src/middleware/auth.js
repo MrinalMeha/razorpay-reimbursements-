@@ -1,9 +1,8 @@
 const jwt = require('jsonwebtoken');
-const db = require('../config/db');
+const db = require('../db/index');
 
 const authenticate = async (req, res, next) => {
   try {
-    // Check for cookie
     const token = req.cookies && (req.cookies.token || req.cookies.auth_token);
 
     if (!token) {
@@ -13,10 +12,8 @@ const authenticate = async (req, res, next) => {
       });
     }
 
-    // Verify token
     const decoded = jwt.verify(token, process.env.JWT_SECRET || 'supersecretkey12345');
 
-    // Get fresh user from DB
     const userId = decoded.userId || decoded.id;
     const userResult = await db.query(
       'SELECT id, name, email, role FROM users WHERE id = $1',
@@ -40,27 +37,4 @@ const authenticate = async (req, res, next) => {
   }
 };
 
-const authorize = (roles = []) => {
-  return (req, res, next) => {
-    if (!req.user) {
-      return res.status(401).json({
-        status: 'error',
-        message: 'Unauthorized'
-      });
-    }
-
-    if (!roles.includes(req.user.role)) {
-      return res.status(403).json({
-        status: 'error',
-        message: 'Forbidden: Access denied'
-      });
-    }
-
-    next();
-  };
-};
-
-module.exports = {
-  authenticate,
-  authorize
-};
+module.exports = authenticate;

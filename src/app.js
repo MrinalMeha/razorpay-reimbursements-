@@ -2,7 +2,8 @@ const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
 const cookieParser = require('cookie-parser');
-const onboardingRouter = require('./routes/onboarding');
+
+const onboardingsRouter = require('./routes/onboardings');
 const rolesRouter = require('./routes/roles');
 const employeesRouter = require('./routes/employees');
 const reimbursementsRouter = require('./routes/reimbursements');
@@ -10,31 +11,25 @@ const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
 
-// Middleware
-app.use(cors({
-  origin: true,
-  credentials: true
-}));
+// Global middleware
+app.use(cors({ origin: true, credentials: true }));
 app.use(morgan('dev'));
 app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Routes
-app.use('/rest/onboardings', onboardingRouter);
+app.use('/rest/onboardings', onboardingsRouter);
 app.use('/rest/roles', rolesRouter);
 app.use('/rest/employees', employeesRouter);
 app.use('/rest/reimbursements', reimbursementsRouter);
 
-// Root path fallback
+// Health check
 app.get('/', (req, res) => {
-  res.json({
-    message: 'Welcome to the Reimbursements Management API',
-    status: 'Running'
-  });
+  res.json({ status: 'ok', message: 'Reimbursements API is running' });
 });
 
-// Error handling middleware
+// Centralised error handler
 app.use(errorHandler);
 
 module.exports = app;
