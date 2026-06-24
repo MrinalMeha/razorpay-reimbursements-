@@ -2,44 +2,38 @@ PROMPT 1:
 npm init, install deps, folder structure, package.json scripts, .env, port 7002 kro
 
 PROMPT 2:
-file:///home/its_me_ashishy/Downloads/Razorpay%20Hiring%20Assignment%20%E2%80%94%20Software%20Developer%20(Intern%20+%20Full-Time).pdf   dekho ye kam hia tum ye mera projecct ahi and ye agle 1 ghante ka pla  hai 0:00 - 0:08  Project init
-             npm init, install deps, folder structure,
-             package.json scripts, .env, port 7002
-
-0:08 - 0:18  Database layer
-             migration SQL (users, assignments, reimbursements)
-             pg pool setup, migrate.js, seed.js (CFO only)
-
-0:18 - 0:28  Auth layer
-             register, login (bcrypt + cookie), logout
-             auth middleware (cookie → req.user)
-
-0:28 - 0:38  Roles + Employees
-             POST /roles/assign (CFO only)
-             GET /employees (role-filtered views)
-             POST/DELETE /employees/assign
-
-0:38 - 0:52  Reimbursements (most complex)
-             POST create (EMP only)
-             PATCH approve/reject (RM/APE/CFO with stage logic)
-             GET list (4 different views)
-             GET /:userId (subordinate check)
-
-0:52 - 1:00  Edge cases + test
-             403s, 400s, domain validation,
-             double-approval guard, unassigned EMP guard
+(PDF assignment shared) — implement full backend in 1 hour:
+  0:00–0:08  Project init
+  0:08–0:18  Database layer: migration SQL, pg pool, migrate.js, seed.js (CFO only)
+  0:18–0:28  Auth layer: register, login (bcrypt + cookie), logout, auth middleware
+  0:28–0:38  Roles + Employees: POST /roles/assign (CFO), GET /employees, POST/DELETE /employees/assign
+  0:38–0:52  Reimbursements: POST create, PATCH approve/reject (RM→APE→CFO), GET list, GET /:userId
+  0:52–1:00  Edge cases: 403s, 400s, domain validation, double-approval guard, unassigned EMP guard
 
 PROMPT 3:
-add approach  folder  bnaao  , usme chize add karna  propt log ka assighment  txt 
+add approach folder, usme assignment.txt aur prompt-logs.txt add karna
 
 PROMPT 4:
-suno ye  assighment .txt and propmt log file hatana shi hohga agar us pdf me mentio hi  tha  to  hata do vaise bhi  approach folder em sab kuch hai hi  hai 
+assignment.txt root se hata do — approach folder me already hai
 
 PROMPT 5:
-is project me kaam kro tum proepr pura project bnaao baar baar us pppdf ko dekh ke ek kuch over mat karna sofesticated bnanen ke cahkaar  me 
+PDF ko baar baar dekh ke proper pura project banao, over-engineering mat karna
 
 PROMPT 6:
-tum  ek doc file my method naam se  appoach folder ke ander .md file maintian kro jisme mia appaoch proepr way me add krunga neede dchize graoh  diagram 
+approach folder me my_method.md banao jisme approach add kar sakta hoon, graph diagrams chahiye
 
 PROMPT 7:
-yaar  my method me  proepr expane karkte huaa appoach em sab kuch samjhao eke ek chiz e proper  flwo char t  diagram
+my_method.md me properly explain karo — har ek cheez, proper flowchart diagram ke saath
+
+PROMPT 8:
+Project folder structure match karo exactly:
+  src/db/ (index.js, migrate.js, seed.js)
+  src/migrations/001_init.sql
+  src/middleware/ (auth.js, role.js)
+  src/routes/ (onboardings.js, roles.js, employees.js, reimbursements.js)
+  src/services/ (auth.service.js, employee.service.js, reimbursement.service.js)
+  .env.example committed
+  package.json scripts → src/db/migrate.js and src/db/seed.js
+
+PROMPT 9:
+Token khatam hone wala hai — pura kaam karke do
