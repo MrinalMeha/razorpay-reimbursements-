@@ -1,35 +1,42 @@
-[Razorpay Reimbursements Backend Development Log]
-
 PROMPT 1:
-Initialize a Node.js project. Create a package.json and install Express, dotenv, cors, morgan, and cookie-parser. Configure nodemon as a development dependency. The server must run on Port 7002. Create the initial directory structure: src/config, src/controllers, src/routes, src/middleware, and src/app.js.
+npm init, install deps, folder structure, package.json scripts, .env, port 7002 kro
 
 PROMPT 2:
-Set up the database connection module using pg.Pool. Create a migrations script (migrate.js) to define the schema for three tables:
-1. users (id, name, email, password, role)
-2. employee_assignments (employee_id, manager_id)
-3. reimbursements (id, employee_id, title, description, amount, status, rm_approval, ape_approval, cfo_approval)
-Create a seed.js script that inserts a root CFO user: cfo@org.com / CFO#ORG@April2026. Expose these scripts in package.json as db:migrate and db:seed-data.
+file:///home/its_me_ashishy/Downloads/Razorpay%20Hiring%20Assignment%20%E2%80%94%20Software%20Developer%20(Intern%20+%20Full-Time).pdf   dekho ye kam hia tum ye mera projecct ahi and ye agle 1 ghante ka pla  hai 0:00 - 0:08  Project init
+             npm init, install deps, folder structure,
+             package.json scripts, .env, port 7002
+
+0:08 - 0:18  Database layer
+             migration SQL (users, assignments, reimbursements)
+             pg pool setup, migrate.js, seed.js (CFO only)
+
+0:18 - 0:28  Auth layer
+             register, login (bcrypt + cookie), logout
+             auth middleware (cookie → req.user)
+
+0:28 - 0:38  Roles + Employees
+             POST /roles/assign (CFO only)
+             GET /employees (role-filtered views)
+             POST/DELETE /employees/assign
+
+0:38 - 0:52  Reimbursements (most complex)
+             POST create (EMP only)
+             PATCH approve/reject (RM/APE/CFO with stage logic)
+             GET list (4 different views)
+             GET /:userId (subordinate check)
+
+0:52 - 1:00  Edge cases + test
+             403s, 400s, domain validation,
+             double-approval guard, unassigned EMP guard
 
 PROMPT 3:
-Implement the Authentication layer. Set up registration and login endpoints under /rest/onboardings. Validate that registration is only allowed for the 'org.com' domain. Store passwords using bcryptjs hashing. Secure the session by setting a JWT token inside an HTTP-only cookie. Write a logout endpoint to clear the cookie. Write an authentication middleware to decode the cookie and attach the user details to req.user.
+add approach  folder  bnaao  , usme chize add karna  propt log ka assighment  txt 
 
 PROMPT 4:
-Implement Employee and Role Assignment endpoints under /rest/roles and /rest/employees. Create a POST /rest/roles/assign (CFO only) endpoint. Update employee assignments using POST /rest/employees/assign and DELETE /rest/employees/assign (CFO only). Add a GET /rest/employees endpoint that returns a list of employees with visibility filtered by role (RMs only see their subordinates, APEs see EMP/RM, and CFO sees everyone).
+suno ye  assighment .txt and propmt log file hatana shi hohga agar us pdf me mentio hi  tha  to  hata do vaise bhi  approach folder em sab kuch hai hi  hai 
 
 PROMPT 5:
-Build the Reimbursement Management endpoints under /rest/reimbursements.
-1. POST /rest/reimbursements: Allow only employees (EMP) to raise reimbursements with a positive amount. Guard against unassigned employees.
-2. PATCH /rest/reimbursements: Implement the multi-stage approval logic:
-   - RM approves/rejects direct subordinates' requests.
-   - APE approves/rejects after RM approval.
-   - CFO approves/rejects after APE approval.
-   - Any rejection must immediately move the reimbursement status to REJECTED.
-   - Ensure a double-approval guard is in place.
-3. GET /rest/reimbursements: Role-based listing.
-4. GET /rest/reimbursements/:userId: View subordinate reimbursements (RM checks direct reports, CFO checks all employees).
+is project me kaam kro tum proepr pura project bnaao baar baar us pppdf ko dekh ke ek kuch over mat karna sofesticated bnanen ke cahkaar  me 
 
 PROMPT 6:
-Write a unit test suite under approach/test-suite.js using Node's built-in test runner (node:test) to test all validation guards, auth controls, unassigned employee guards, double-approval guards, and multi-stage status changes.
-
-PROMPT 7:
-Clean up temporary files and restructure the project by placing all assignment details and logs in an approach/ folder. Ensure the final prompt-logs.txt is kept in the root of the project as required by the assignment guidelines.
+tum  ek doc file my method naam se  appoach folder ke ander .md file maintian kro jisme mia appaoch proepr way me add krunga neede dchize graoh  diagram 
