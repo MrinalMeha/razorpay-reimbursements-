@@ -1,7 +1,7 @@
 ================================================================================
   PROJECT: Razorpay Reimbursement Management Tool — Backend
   STACK:   Node.js, Express.js, PostgreSQL (pg), JWT, bcryptjs
-  AUTHOR:  Ashish
+  AUTHOR:  Mrinal Meha
 ================================================================================
 
 --------------------------------------------------------------------------------
